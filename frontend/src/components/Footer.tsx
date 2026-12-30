@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { serverGet } from "@/lib/api";
 import { phoneHref } from "@/lib/format";
 import type { HomeContent } from "@/lib/types";

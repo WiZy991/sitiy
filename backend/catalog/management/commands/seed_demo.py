@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 from catalog.demo_data import PRODUCTS
 from catalog.models import Category, Manufacturer, Product, ProductAttribute, ProductImage
 from content.models import FaqItem, HomeAdvantage, MenuItem, Page, SiteSettings
+from content.page_texts import PAGE_TEXTS
 from delivery.models import DeliverySlot, DeliveryZone, PickupPoint, ShopSettings
 from loyalty.models import LoyaltySettings
 from notifications.models import NotificationTemplate
@@ -178,12 +179,12 @@ class Command(BaseCommand):
                 defaults={"group": group, "answer": answer, "sort_order": index, "is_published": True},
             )
         pages = [
-            ("Доставка и оплата", "dostavka", "Курьером по городу — 400 ₽, бесплатно при заказе от 3000 ₽. Самовывоз: ул. Калинина, 11А и пр. Красного Знамени, 160А. Оплата при получении: наличные, карта или QR. Тарифы можно изменить в админ-панели."),
+            ("Доставка и оплата", "dostavka", PAGE_TEXTS["dostavka"]),
             ("О нас", "o-nas", "СЫТЫЙ — семейный гастромаркет во Владивостоке. Готовим по домашним рецептам, без усилителей вкуса и консервантов. Можно забрать заказ самостоятельно или получить доставку до двери."),
-            ("Система лояльности", "loyalnost", "1 бонус = 1 ₽. Кешбэк 3% после выполнения заказа. Бонусами можно оплатить до 100% покупки. Правила настраиваются в разделе лояльности."),
-            ("Политика конфиденциальности", "privacy", "Мы обрабатываем имя, телефон, email и адрес доставки только для исполнения заказа. Данные не передаются третьим лицам, кроме случаев, необходимых для доставки и оплаты."),
-            ("Публичная оферта", "offer", "Оформляя заказ, покупатель подтверждает состав, стоимость и способ получения. Итоговая сумма рассчитывается на сервере и фиксируется в заказе."),
-            ("Согласие на обработку персональных данных", "consent", "Покупатель даёт согласие на обработку персональных данных, указанных при оформлении заказа, для связи и доставки."),
+            ("Система лояльности", "loyalnost", PAGE_TEXTS["loyalnost"]),
+            ("Политика конфиденциальности", "privacy", PAGE_TEXTS["privacy"]),
+            ("Публичная оферта", "offer", PAGE_TEXTS["offer"]),
+            ("Согласие на обработку персональных данных", "consent", PAGE_TEXTS["consent"]),
         ]
         for index, (title, slug, body) in enumerate(pages):
             Page.objects.update_or_create(

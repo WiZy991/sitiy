@@ -1,0 +1,52 @@
+.metallic-paint {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.metallic-paint-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.brand-logo-fallback-text {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  color: #c6a15b;
+}
+
+.brand-logo {
+  display: grid;
+  gap: 2px;
+}
+
+.brand-logo-word {
+  position: relative;
+  width: 186px;
+  height: 42px;
+}
+
+.brand-logo-word-lg {
+  width: 236px;
+  height: 54px;
+}
+
+.brand-logo-paint,
+.brand-logo-paint-lg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.brand-logo-fallback {
+  visibility: hidden;
+}
+
+@media (max-width: 767px) {
+  .brand-logo-word {
+    width: 128px;
+    height: 32px;
+  }
+}

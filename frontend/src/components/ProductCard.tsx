@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Notice } from "@/components/Notice";
+import { ProductPhotoTilt } from "@/components/ProductPhotoTilt";
 import { toast } from "@/components/ToastHost";
 import { clientApi, guestFavorites, setGuestFavorites } from "@/lib/api";
 import { fetchCart } from "@/lib/cart";
@@ -89,14 +90,9 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className="product-card card flex h-full flex-col">
-      <div className="relative">
+      <div className="product-card-photo relative">
         <Link href={`/product/${product.slug}`} className="block aspect-square bg-[#eadcc8]">
-          {product.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={mediaUrl(product.image)} alt={product.name} className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full items-center justify-center text-sm text-[var(--muted)]">СЫТЫЙ</div>
-          )}
+          <ProductPhotoTilt src={product.image ? mediaUrl(product.image) : ""} alt={product.name} />
         </Link>
         <button className="product-fav" type="button" onClick={toggleFavorite} aria-label="В избранное">
           ♥

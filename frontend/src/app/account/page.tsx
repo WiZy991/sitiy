@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Notice } from "@/components/Notice";
+import { Reveal } from "@/components/Reveal";
 import { clientApi } from "@/lib/api";
 import { messageFromUnknown } from "@/lib/errors";
 import { rub } from "@/lib/format";

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ProductCard } from "@/components/ProductCard";
+import { Reveal } from "@/components/Reveal";
 import { SelectField } from "@/components/SelectField";
 import type { Category, Paginated, Product } from "@/lib/types";
 
@@ -41,7 +42,7 @@ export function CatalogView({
   };
 
   return (
-    <div className="shell py-8">
+    <Reveal className="shell py-8">
       <Breadcrumbs items={[{ href: "/", label: "Главная" }, { href: "/catalog", label: "Каталог" }, ...(currentSlug ? [{ label: title }] : [])]} />
       <h1 className="display text-3xl md:text-4xl">{title}</h1>
       <div className="mt-6 grid gap-6 lg:grid-cols-[240px_1fr]">
@@ -118,11 +119,11 @@ export function CatalogView({
               </div>
             </div>
           ) : (
-            <div className="product-grid-catalog mt-6">
+            <Reveal className="product-grid-catalog mt-6">
               {products.results.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
-            </div>
+            </Reveal>
           )}
           <div className="mt-8 flex gap-2">
             {Array.from({ length: totalPages }, (_, index) => index + 1).map((item) => (
@@ -133,6 +134,6 @@ export function CatalogView({
           </div>
         </div>
       </div>
-    </div>
+    </Reveal>
   );
 }

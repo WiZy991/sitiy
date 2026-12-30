@@ -4,8 +4,10 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Notice } from "@/components/Notice";
+import { Reveal } from "@/components/Reveal";
 import { clientApi, guestFavorites } from "@/lib/api";
 import { messageFromUnknown } from "@/lib/errors";
+import { formatPhone, looksLikePhone } from "@/lib/phone";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -32,12 +34,18 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="shell py-16">
+    <Reveal className="shell py-16">
       <form onSubmit={submit} className="card mx-auto grid max-w-md gap-4 p-8">
         <h1 className="display text-3xl">Вход</h1>
         <label className="label">
           Телефон или email
-          <input className="field" value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" />
+          <input
+            className="field"
+            value={login}
+            onChange={(e) => setLogin(looksLikePhone(e.target.value) ? formatPhone(e.target.value) : e.target.value)}
+            autoComplete="username"
+            inputMode="text"
+          />
         </label>
         <label className="label">
           Пароль
@@ -47,6 +55,6 @@ export default function LoginPage() {
         <button className="btn">Войти</button>
         <Link href="/register">Создать аккаунт</Link>
       </form>
-    </div>
+    </Reveal>
   );
 }

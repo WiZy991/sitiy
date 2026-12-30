@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import LiquidDrag, { type LiquidDragHandle, type LiquidDragItem } from "@/components/LiquidDrag";
 import { mediaUrl } from "@/lib/format";
 
 export type CarouselSlide = {
@@ -25,22 +26,47 @@ export function HeroCarousel({
   autoplay?: boolean;
   interval?: number;
 }) {
+  const dragRef = useRef<LiquidDragHandle>(null);
   const [index, setIndex] = useState(0);
+  const [settled, setSettled] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [fontFamily, setFontFamily] = useState("Unbounded, sans-serif");
   const count = slides.length;
-  const current = slides[index];
+  const current = slides[settled] ?? slides[0];
+
+  const items = useMemo<LiquidDragItem[]>(
+    () =>
+      slides.map((slide) => ({
+        title: slide.title,
+        image: mediaUrl(slide.image),
+        background: slide.bg_color || "#8c2b28",
+        color: slide.theme === "dark" ? "#241812" : "#fffaf3",
+        imageScale: 1.18,
+        alt: slide.subtitle || slide.title,
+      })),
+    [slides],
+  );
+
+  useEffect(() => {
+    const probe = document.createElement("span");
+    probe.className = "display";
+    probe.style.position = "absolute";
+    probe.style.visibility = "hidden";
+    document.body.appendChild(probe);
+    setFontFamily(getComputedStyle(probe).fontFamily || "Unbounded, sans-serif");
+    probe.remove();
+  }, []);
 
   useEffect(() => {
     if (!autoplay || paused || count < 2) return;
     const ms = Math.max(2, interval) * 1000;
-    const timer = window.setInterval(() => setIndex((value) => (value + 1) % count), ms);
+    const timer = window.setInterval(() => dragRef.current?.go(1), ms);
     return () => window.clearInterval(timer);
   }, [autoplay, paused, count, interval]);
 
   if (!current) return null;
 
   const darkText = current.theme === "dark";
-  const go = (next: number) => setIndex((next + count) % count);
 
   return (
     <section
@@ -50,52 +76,50 @@ export function HeroCarousel({
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {slides.map((slide, slideIndex) => (
-        <div
-          key={slide.id}
-          className={`hero-slide ${slideIndex === index ? "is-active" : ""}`}
-          style={{
-            backgroundColor: slide.bg_color || "#8c2b28",
-            backgroundImage: slide.image ? `url("${mediaUrl(slide.image)}")` : undefined,
-          }}
-          aria-hidden={slideIndex !== index}
-        >
-          {slide.image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={mediaUrl(slide.image)} alt="" className="hero-slide-image" />
-          )}
-          <div className={`hero-slide-copy ${darkText ? "is-dark" : ""}`}>
-            {slide.kicker && <div className="hero-kicker text-sm uppercase tracking-[0.2em]">{slide.kicker}</div>}
-            <h2 className="display mt-4 text-4xl md:text-6xl">{slide.title}</h2>
-            {slide.subtitle && <p className="mt-4 max-w-xl text-lg">{slide.subtitle}</p>}
-            <Link href={slide.link || "/catalog"} className={`btn mt-8 w-fit ${darkText ? "" : "gold"}`}>
-              {slide.button_text || "Смотреть"}
-            </Link>
-          </div>
-        </div>
-      ))}
+      <LiquidDrag
+        ref={dragRef}
+        items={items}
+        initialIndex={0}
+        duration={0.85}
+        dragSensitivity={1}
+        distortion={1}
+        dispersion={1}
+        shine={1}
+        titleSize={1}
+        imageSize={1.08}
+        rotateImages={false}
+        fontFamily={fontFamily}
+        fontWeight={600}
+        maxDpr={2}
+        draggable
+        keyboard
+        showArrows
+        loop
+        ariaLabel="Предложения магазина"
+        onIndexChange={setIndex}
+        onSettle={setSettled}
+      />
+      <div className={`hero-liquid-copy ${darkText ? "is-dark" : ""}`}>
+        {current.kicker && <div className="hero-kicker text-sm uppercase tracking-[0.2em]">{current.kicker}</div>}
+        {current.subtitle && <p className="hero-liquid-subtitle">{current.subtitle}</p>}
+        <Link href={current.link || "/catalog"} className={`btn mt-4 w-fit ${darkText ? "" : "gold"}`}>
+          {current.button_text || "Смотреть"}
+        </Link>
+      </div>
       {count > 1 && (
-        <>
-          <button className="hero-nav prev" type="button" aria-label="Предыдущий слайд" onClick={() => go(index - 1)}>
-            ‹
-          </button>
-          <button className="hero-nav next" type="button" aria-label="Следующий слайд" onClick={() => go(index + 1)}>
-            ›
-          </button>
-          <div className="hero-dots" role="tablist" aria-label="Слайды">
-            {slides.map((slide, slideIndex) => (
-              <button
-                key={slide.id}
-                type="button"
-                role="tab"
-                aria-selected={slideIndex === index}
-                aria-label={`Слайд ${slideIndex + 1}: ${slide.title}`}
-                className={slideIndex === index ? "is-active" : ""}
-                onClick={() => setIndex(slideIndex)}
-              />
-            ))}
-          </div>
-        </>
+        <div className="hero-dots" role="tablist" aria-label="Слайды">
+          {slides.map((slide, slideIndex) => (
+            <button
+              key={slide.id}
+              type="button"
+              role="tab"
+              aria-selected={slideIndex === index}
+              aria-label={`Слайд ${slideIndex + 1}: ${slide.title}`}
+              className={slideIndex === index ? "is-active" : ""}
+              onClick={() => dragRef.current?.goTo(slideIndex)}
+            />
+          ))}
+        </div>
       )}
     </section>
   );

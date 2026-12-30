@@ -32,8 +32,8 @@ export function saveFulfillment(value: FulfillmentPref) {
 
 export function fulfillmentLabel(value: FulfillmentPref) {
   if (value.mode === "pickup") {
-    return `Самовывоз · ${value.pickupName || "выберите точку"}`;
+    return value.pickupName ? `Самовывоз: ${value.pickupName}` : "Выбрать точку самовывоза";
   }
-  if (value.address) return `Доставка · ${value.address}`;
-  return "Доставка · укажите адрес";
+  if (value.address) return `Доставка: ${value.address}`;
+  return "Указать адрес доставки";
 }

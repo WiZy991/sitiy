@@ -55,11 +55,26 @@ export function FulfillmentPicker() {
 
   return (
     <div className="relative">
-      <button className="chip max-w-[220px] truncate" type="button" onClick={() => setOpen((value) => !value)}>
-        {fulfillmentLabel(pref)}
+      <button
+        className="fulfillment-trigger"
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        title="Выбрать доставку или самовывоз"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="min-w-0">
+          <span className="fulfillment-trigger-caption">Способ получения</span>
+          <span className="fulfillment-trigger-value">{fulfillmentLabel(pref)}</span>
+        </span>
+        <span className={`select-chevron ${open ? "is-open" : ""}`} aria-hidden="true" />
       </button>
       {open && (
-        <form onSubmit={submit} className="absolute top-[46px] left-0 z-50 grid w-[min(92vw,360px)] gap-3 overflow-visible rounded-2xl border border-[var(--line)] bg-white p-4 shadow-xl lg:right-0 lg:left-auto">
+        <form onSubmit={submit} className="absolute top-[58px] left-0 z-50 grid w-[min(92vw,360px)] gap-3 overflow-visible rounded-2xl border border-[var(--line)] bg-white p-4 shadow-xl">
+          <div>
+            <div className="font-semibold">Как получить заказ</div>
+            <div className="text-sm text-[var(--muted)]">Выберите доставку или самовывоз, дату и время</div>
+          </div>
           <div className="flex gap-2">
             <button type="button" className={`chip ${pref.mode === "delivery" ? "active" : ""}`} onClick={() => setPref({ ...pref, mode: "delivery" })}>
               Доставка

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Notice } from "@/components/Notice";
 import { ProductCard } from "@/components/ProductCard";
+import { Reveal } from "@/components/Reveal";
 import { clientApi, guestFavorites } from "@/lib/api";
 import { messageFromUnknown } from "@/lib/errors";
 import type { Product } from "@/lib/types";
@@ -36,7 +37,7 @@ export default function FavoritesPage() {
   }, []);
 
   return (
-    <div className="shell py-8">
+    <Reveal className="shell py-8">
       <h1 className="display text-4xl">Избранное</h1>
       {error && <div className="mt-4"><Notice tone="error" title="Избранное недоступно">{error}</Notice></div>}
       {loading && <p className="mt-6">Загружаем избранное…</p>}
@@ -46,12 +47,12 @@ export default function FavoritesPage() {
           <Link href="/catalog" className="btn mt-5">В каталог</Link>
         </div>
       ) : (
-        <div className="product-grid mt-6">
+        <Reveal className="product-grid mt-6">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
-        </div>
+        </Reveal>
       )}
-    </div>
+    </Reveal>
   );
 }

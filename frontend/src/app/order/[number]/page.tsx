@@ -4,6 +4,8 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Notice } from "@/components/Notice";
+import { PhoneField } from "@/components/PhoneField";
+import { Reveal } from "@/components/Reveal";
 import { clientApi } from "@/lib/api";
 import { messageFromUnknown } from "@/lib/errors";
 import { rub } from "@/lib/format";
@@ -46,7 +48,7 @@ export default function OrderPage() {
           <form onSubmit={confirmPhone} className="card mt-5 grid max-w-md gap-3 p-5">
             <label className="label">
               Телефон из заказа
-              <input className="field" value={phone} onChange={(event) => setPhone(event.target.value)} />
+              <PhoneField value={phone} onChange={setPhone} />
             </label>
             <button className="btn">Показать заказ</button>
           </form>

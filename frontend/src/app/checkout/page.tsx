@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import FoldSend from "@/components/FoldSend";
 import { Notice } from "@/components/Notice";
+import { PhoneField } from "@/components/PhoneField";
+import { Reveal } from "@/components/Reveal";
 import { SelectField } from "@/components/SelectField";
 import { clientApi } from "@/lib/api";
 import { messageFromUnknown } from "@/lib/errors";
 import { formatDate, rub } from "@/lib/format";
 import { readFulfillment } from "@/lib/fulfillment";
+import { formatPhone } from "@/lib/phone";
 import type { Cart, Order, User } from "@/lib/types";
 
 type Options = {
@@ -30,6 +34,11 @@ function checkoutDateLabel(iso: string) {
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const sendRef = useRef<HTMLButtonElement>(null);
+  const sendWrapRef = useRef<HTMLDivElement>(null);
+  const placedOrder = useRef("");
+  const [sendWidth, setSendWidth] = useState(320);
   const [cart, setCart] = useState<Cart | null>(null);
   const [options, setOptions] = useState<Options | null>(null);
   const [error, setError] = useState("");
@@ -83,7 +92,7 @@ export default function CheckoutPage() {
           delivery_date: firstDate,
           delivery_slot_id: preferredSlot?.id || data.slots.find((slot) => slot.available)?.id || 0,
           customer_name: me.user ? [me.user.first_name, me.user.last_name].filter(Boolean).join(" ") : current.customer_name,
-          customer_phone: me.user?.phone || current.customer_phone,
+          customer_phone: formatPhone(me.user?.phone || current.customer_phone),
           customer_email: me.user?.email || current.customer_email,
         }));
       })
@@ -129,23 +138,35 @@ export default function CheckoutPage() {
     }
   }
 
-  async function submit(event: FormEvent) {
+  useEffect(() => {
+    const wrap = sendWrapRef.current;
+    if (!wrap) return;
+    const update = () => setSendWidth(Math.max(220, Math.round(wrap.clientWidth)));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, [cart, options]);
+
+  function submit(event: FormEvent) {
     event.preventDefault();
+    sendRef.current?.click();
+  }
+
+  async function placeOrder() {
     setError("");
     if (!agreed) {
-      setError("Нужно согласие на обработку данных и условия заказа.");
-      return;
+      throw new Error("Нужно согласие на обработку данных и условия заказа.");
     }
-    try {
-      const order = await clientApi<Order>("/orders/checkout/", {
-        method: "POST",
-        headers: { "Idempotency-Key": crypto.randomUUID() },
-        body: JSON.stringify({ ...form, privacy_accepted: true, offer_accepted: true }),
-      });
-      router.push(`/order/${order.number}`);
-    } catch (err) {
-      setError(messageFromUnknown(err, "Не удалось оформить заказ. Проверьте поля и попробуйте ещё раз."));
+    if (!formRef.current?.reportValidity()) {
+      throw new Error("Заполните обязательные поля.");
     }
+    const order = await clientApi<Order>("/orders/checkout/", {
+      method: "POST",
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+      body: JSON.stringify({ ...form, privacy_accepted: true, offer_accepted: true }),
+    });
+    placedOrder.current = order.number;
   }
 
   if (loadError) {
@@ -160,13 +181,13 @@ export default function CheckoutPage() {
   return (
     <div className="shell py-8">
       <h1 className="display text-4xl">Оформление заказа</h1>
-      <form onSubmit={submit} className="checkout-layout mt-6">
+      <form ref={formRef} onSubmit={submit} className="checkout-layout mt-6">
         <div className="card checkout-form">
           <label className="label">Имя
             <input className="field" required value={form.customer_name} onChange={(e) => update("customer_name", e.target.value)} />
           </label>
           <label className="label">Телефон
-            <input className="field" required value={form.customer_phone} onChange={(e) => update("customer_phone", e.target.value)} />
+            <PhoneField required value={form.customer_phone} onChange={(value) => update("customer_phone", value)} />
           </label>
 
           <div className="checkout-choice">
@@ -265,7 +286,18 @@ export default function CheckoutPage() {
           <label className="checkout-check">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             <span>
-              Согласен с <Link href="/pages/privacy">политикой конфиденциальности</Link> и <Link href="/pages/offer">условиями заказа</Link>
+              Согласен с{" "}
+              <Link href="/pages/privacy" onClick={(event) => event.stopPropagation()}>
+                политикой конфиденциальности
+              </Link>
+              ,{" "}
+              <Link href="/pages/offer" onClick={(event) => event.stopPropagation()}>
+                условиями заказа
+              </Link>{" "}
+              и даю{" "}
+              <Link href="/pages/consent" onClick={(event) => event.stopPropagation()}>
+                согласие на обработку персональных данных
+              </Link>
             </span>
           </label>
 
@@ -275,7 +307,31 @@ export default function CheckoutPage() {
               Проверьте корзину: возможно, не набрана минимальная сумма или часть товаров недоступна.
             </Notice>
           )}
-          <button className="btn" disabled={!cart.can_checkout}>Оформить заказ</button>
+          <div ref={sendWrapRef} className="checkout-send">
+            <FoldSend
+              ref={sendRef}
+              onSend={placeOrder}
+              onError={(err) => setError(messageFromUnknown(err, "Не удалось оформить заказ. Проверьте поля и попробуйте ещё раз."))}
+              onSuccess={() => {
+                if (placedOrder.current) router.push(`/order/${placedOrder.current}`);
+              }}
+              label="Оформить заказ"
+              pendingLabel="Оформляем"
+              successLabel="Заказ оформлен"
+              retryLabel="Попробовать снова"
+              background="#8c2b28"
+              color="#fffaf3"
+              successColor="#8cd8b6"
+              errorColor="#f29b91"
+              width={sendWidth}
+              height={50}
+              radius={15}
+              foldDuration={480}
+              flightDuration={570}
+              resetDelay={1700}
+              disabled={!cart.can_checkout || !agreed}
+            />
+          </div>
         </div>
 
         <aside className="card checkout-summary">

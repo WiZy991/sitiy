@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FreeDelivery } from "@/components/FreeDelivery";
 import { Notice } from "@/components/Notice";
+import { Reveal } from "@/components/Reveal";
 import { clientApi } from "@/lib/api";
 import { messageFromUnknown } from "@/lib/errors";
 import { mediaUrl, rub } from "@/lib/format";
@@ -93,7 +94,7 @@ export default function CartPage() {
     : "";
 
   return (
-    <div className="shell py-8">
+    <Reveal className="shell py-8">
       <h1 className="display text-4xl">Корзина</h1>
       <div className="mt-4 grid gap-3">
         {error && <Notice tone="error" title="Не получилось">{error}</Notice>}
@@ -165,6 +166,6 @@ export default function CartPage() {
           </aside>
         </div>
       )}
-    </div>
+    </Reveal>
   );
 }

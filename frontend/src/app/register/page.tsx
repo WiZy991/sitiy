@@ -3,6 +3,8 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Notice } from "@/components/Notice";
+import { PhoneField } from "@/components/PhoneField";
+import { Reveal } from "@/components/Reveal";
 import { clientApi } from "@/lib/api";
 import { messageFromUnknown } from "@/lib/errors";
 
@@ -36,7 +38,7 @@ export default function RegisterPage() {
         </label>
         <label className="label">
           Телефон
-          <input className="field" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <PhoneField required value={form.phone} onChange={(phone) => setForm({ ...form, phone })} />
         </label>
         <label className="label">
           Email

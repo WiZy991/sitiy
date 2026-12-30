@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ProductPhotoTilt } from "@/components/ProductPhotoTilt";
+import { Reveal } from "@/components/Reveal";
 import { mediaUrl, rub } from "@/lib/format";
 import { readRecent, rememberProduct, type RecentProduct } from "@/lib/recent";
 
@@ -26,12 +28,9 @@ export function RecentlyViewed({ excludeId, inset = false }: { excludeId?: numbe
       <h2 className="display text-3xl">Вы смотрели</h2>
       <div className="product-grid mt-5">
         {items.map((item) => (
-          <Link key={item.id} href={`/product/${item.slug}`} className="product-card card overflow-hidden">
-            <div className="aspect-square bg-[#eadcc8]">
-              {item.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={mediaUrl(item.image)} alt="" className="h-full w-full object-cover" />
-              ) : null}
+          <Link key={item.id} href={`/product/${item.slug}`} className="product-card card">
+            <div className="product-card-photo aspect-square bg-[#eadcc8]">
+              <ProductPhotoTilt src={item.image ? mediaUrl(item.image) : ""} alt={item.name} />
             </div>
             <div className="p-3">
               <div className="line-clamp-2 text-[15px] font-semibold leading-snug">{item.name}</div>

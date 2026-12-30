@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { BrandLogo } from "@/components/BrandLogo";
 import { FreeDelivery } from "@/components/FreeDelivery";
 import { FulfillmentPicker } from "@/components/FulfillmentPicker";
 import { Notice } from "@/components/Notice";
@@ -41,8 +42,17 @@ export function Header() {
     ...categories
       .filter((category) => category.show_in_header)
       .map((category) => ({ href: `/catalog/${category.slug}`, label: category.name })),
-    ...(home?.menu.filter((item) => item.location === "header").map((item) => ({ href: item.url, label: item.label })) || []),
+    ...(home?.menu
+      .filter((item) => item.location === "header" && item.url !== "/pages/dostavka" && item.label !== "Доставка")
+      .map((item) => ({ href: item.url, label: item.label })) || []),
   ];
+  const deliveryItem = home?.menu.find(
+    (item) => item.location === "header" && (item.url === "/pages/dostavka" || item.label === "Доставка"),
+  );
+  const deliveryLink = {
+    href: deliveryItem?.url || "/pages/dostavka",
+    label: deliveryItem?.label || "Доставка",
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -161,19 +171,30 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(244,236,223,.94)] backdrop-blur">
       <div className="shell flex items-center gap-3 py-3">
-        <Link href="/" className="shrink-0">
-          <div className="display text-2xl">{home?.site.name || "СЫТЫЙ"}</div>
-          <div className="text-[11px] uppercase tracking-[0.18em] text-[var(--muted)]">{home?.site.brand_subtitle || "гастромаркет"}</div>
+        <Link href="/" className="shrink-0" aria-label={home?.site.name || "СЫТЫЙ"}>
+          <BrandLogo
+            name={home?.site.name || "СЫТЫЙ"}
+            subtitle={home?.site.brand_subtitle || "гастромаркет"}
+          />
         </Link>
         <button className="btn hidden px-4 lg:inline-flex" type="button" onClick={() => setCatalogOpen((value) => !value)}>
           Каталог
         </button>
-        <nav className="hidden min-w-0 flex-1 items-center gap-4 text-sm xl:flex">
-          {nav.map((item) => (
-            <Link key={item.href} href={item.href} className={`whitespace-nowrap ${pathname.startsWith(item.href) ? "text-[var(--burgundy)]" : ""}`}>
-              {item.label}
-            </Link>
-          ))}
+        <nav className="hidden min-w-0 items-center gap-3 text-sm lg:flex">
+          <div className="hidden min-w-0 items-center gap-4 xl:flex">
+            {nav.map((item) => (
+              <Link key={item.href} href={item.href} className={`whitespace-nowrap ${pathname.startsWith(item.href) ? "text-[var(--burgundy)]" : ""}`}>
+                {item.label}
+              </Link>
+            ))}
+          </div>
+          <Link
+            href={deliveryLink.href}
+            className={`whitespace-nowrap ${pathname.startsWith(deliveryLink.href) ? "text-[var(--burgundy)]" : ""}`}
+          >
+            {deliveryLink.label}
+          </Link>
+          <FulfillmentPicker />
         </nav>
         <form onSubmit={onSearch} className="relative hidden min-w-[220px] max-w-[420px] flex-1 md:block">
           <input
@@ -235,9 +256,6 @@ export function Header() {
           )}
         </form>
         <div className="ml-auto flex items-center gap-2">
-          <div className="hidden lg:block">
-            <FulfillmentPicker />
-          </div>
           <span className="chip hidden 2xl:inline-flex">{status}</span>
           <a className="hidden whitespace-nowrap text-sm xl:block" href={phoneHref(home?.shop.phone || "+7 994 000-08-18")}>
             {home?.shop.phone || "+7 994 000-08-18"}
@@ -279,12 +297,17 @@ export function Header() {
       {open && (
         <div className="shell grid gap-2 pb-4 lg:hidden">
           <div className="chip w-fit">{status}</div>
-          <FulfillmentPicker />
           {nav.map((item) => (
             <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
               {item.label}
             </Link>
           ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={deliveryLink.href} onClick={() => setOpen(false)}>
+              {deliveryLink.label}
+            </Link>
+            <FulfillmentPicker />
+          </div>
           <Link href="/favorites" onClick={() => setOpen(false)}>
             Избранное
           </Link>

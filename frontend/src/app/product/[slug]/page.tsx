@@ -3,6 +3,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ProductBuy } from "@/components/ProductBuy";
 import { ProductCard } from "@/components/ProductCard";
 import { RecentlyViewed, RememberProduct } from "@/components/RecentlyViewed";
+import { Reveal } from "@/components/Reveal";
 import { serverGet } from "@/lib/api";
 import { mediaUrl, rub } from "@/lib/format";
 import type { Product } from "@/lib/types";
@@ -42,7 +43,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   };
 
   return (
-    <div className="shell py-8">
+    <Reveal className="shell py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <RememberProduct
         product={{
@@ -99,13 +100,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       {product.related && product.related.length > 0 && (
         <section className="mt-12">
           <h2 className="display text-3xl">Похожие товары</h2>
-          <div className="product-grid mt-5">
+          <Reveal className="product-grid mt-5">
             {product.related.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}
-          </div>
+          </Reveal>
         </section>
       )}
-    </div>
+    </Reveal>
   );
 }
