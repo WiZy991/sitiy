@@ -1,0 +1,121 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import { SelectField } from "@/components/SelectField";
+import { clientApi } from "@/lib/api";
+import { formatDate } from "@/lib/format";
+import {
+  defaultFulfillment,
+  fulfillmentLabel,
+  readFulfillment,
+  saveFulfillment,
+  type FulfillmentPref,
+} from "@/lib/fulfillment";
+
+type Options = {
+  pickup_points: { id: number; name: string; address: string }[];
+  dates: string[];
+  slots: { id: number; label: string; available: boolean }[];
+};
+
+export function FulfillmentPicker() {
+  const [open, setOpen] = useState(false);
+  const [pref, setPref] = useState<FulfillmentPref>(defaultFulfillment);
+  const [options, setOptions] = useState<Options | null>(null);
+
+  useEffect(() => {
+    const sync = () => setPref(readFulfillment());
+    sync();
+    window.addEventListener("sitiy-fulfillment", sync);
+    return () => window.removeEventListener("sitiy-fulfillment", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    clientApi<Options>(`/delivery/options/${pref.date ? `?date=${pref.date}` : ""}`)
+      .then((data) => {
+        setOptions(data);
+        setPref((current) => ({
+          ...current,
+          date: current.date || data.dates[0] || "",
+          slotLabel: current.slotLabel || data.slots.find((slot) => slot.available)?.label || "",
+          pickupName: data.pickup_points.some((point) => point.name === current.pickupName)
+            ? current.pickupName
+            : data.pickup_points[0]?.name || current.pickupName,
+        }));
+      })
+      .catch(() => setOptions(null));
+  }, [open, pref.date]);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    saveFulfillment(pref);
+    setOpen(false);
+  }
+
+  return (
+    <div className="relative">
+      <button className="chip max-w-[220px] truncate" type="button" onClick={() => setOpen((value) => !value)}>
+        {fulfillmentLabel(pref)}
+      </button>
+      {open && (
+        <form onSubmit={submit} className="absolute top-[46px] left-0 z-50 grid w-[min(92vw,360px)] gap-3 overflow-visible rounded-2xl border border-[var(--line)] bg-white p-4 shadow-xl lg:right-0 lg:left-auto">
+          <div className="flex gap-2">
+            <button type="button" className={`chip ${pref.mode === "delivery" ? "active" : ""}`} onClick={() => setPref({ ...pref, mode: "delivery" })}>
+              Доставка
+            </button>
+            <button type="button" className={`chip ${pref.mode === "pickup" ? "active" : ""}`} onClick={() => setPref({ ...pref, mode: "pickup" })}>
+              Самовывоз
+            </button>
+          </div>
+          {pref.mode === "delivery" ? (
+            <label className="label">
+              Адрес
+              <input
+                className="field"
+                placeholder="Улица и дом"
+                value={pref.address}
+                onChange={(event) => setPref({ ...pref, address: event.target.value })}
+              />
+            </label>
+          ) : (
+            <label className="label">
+              Точка самовывоза
+              <SelectField
+                value={pref.pickupName}
+                onChange={(value) => setPref({ ...pref, pickupName: value })}
+                options={(options?.pickup_points || []).map((point) => ({
+                  value: point.name,
+                  label: `${point.name}: ${point.address}`,
+                }))}
+              />
+            </label>
+          )}
+          <label className="label">
+            Дата
+            <SelectField
+              value={pref.date}
+              onChange={(value) => setPref({ ...pref, date: value, slotLabel: "" })}
+              options={(options?.dates || []).map((date) => ({ value: date, label: formatDate(date) }))}
+            />
+          </label>
+          <label className="label">
+            Время
+            <SelectField
+              value={pref.slotLabel}
+              onChange={(value) => setPref({ ...pref, slotLabel: value })}
+              options={(options?.slots || []).map((slot) => ({
+                value: slot.label,
+                label: slot.available ? slot.label : `${slot.label} — нет мест`,
+                disabled: !slot.available,
+              }))}
+            />
+          </label>
+          <button className="btn" type="submit">
+            Сохранить
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
