@@ -134,6 +134,7 @@ export function Header() {
     event.preventDefault();
     if (!query.trim()) return;
     setSuggestOpen(false);
+    setOpen(false);
     router.push(`/search?q=${encodeURIComponent(query.trim())}`);
   }
 
@@ -168,35 +169,31 @@ export function Header() {
 
   const hasSuggest = suggest.products.length + suggest.categories.length + suggest.queries.length > 0;
 
-  return (
-    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(244,236,223,.94)] backdrop-blur">
-      <div className="shell flex items-center gap-3 py-3">
+  const accountLabel = user ? user.first_name || "Кабинет" : "Войти";
+  const cartLabel = count ? `Корзина · ${count}` : "Корзина";
+
+  const stickyHeader = (
+    <header className={`sticky top-0 border-b border-[var(--line)] bg-[rgba(244,236,223,.94)] backdrop-blur ${open ? "z-[60] xl:z-40" : "z-40"}`}>
+      <div className="shell flex flex-wrap items-center gap-2 py-3 sm:gap-3">
         <Link href="/" className="shrink-0" aria-label={home?.site.name || "СЫТЫЙ"}>
           <BrandLogo
             name={home?.site.name || "СЫТЫЙ"}
             subtitle={home?.site.brand_subtitle || "гастромаркет"}
           />
         </Link>
-        <button className="btn hidden px-4 lg:inline-flex" type="button" onClick={() => setCatalogOpen((value) => !value)}>
+        <button className="btn hidden shrink-0 px-4 xl:inline-flex" type="button" aria-expanded={catalogOpen} onClick={() => setCatalogOpen((value) => !value)}>
           Каталог
         </button>
-        <nav className="hidden min-w-0 items-center gap-3 text-sm lg:flex">
-          <div className="hidden min-w-0 items-center gap-4 xl:flex">
-            {nav.map((item) => (
-              <Link key={item.href} href={item.href} className={`whitespace-nowrap ${pathname.startsWith(item.href) ? "text-[var(--burgundy)]" : ""}`}>
-                {item.label}
-              </Link>
-            ))}
-          </div>
+        <nav className="hidden shrink-0 items-center gap-3 text-sm xl:flex" aria-label="Доставка и самовывоз">
           <Link
             href={deliveryLink.href}
-            className={`whitespace-nowrap ${pathname.startsWith(deliveryLink.href) ? "text-[var(--burgundy)]" : ""}`}
+            className={`max-w-36 [overflow-wrap:anywhere] ${pathname.startsWith(deliveryLink.href) ? "text-[var(--burgundy)]" : ""}`}
           >
             {deliveryLink.label}
           </Link>
           <FulfillmentPicker />
         </nav>
-        <form onSubmit={onSearch} className="relative hidden min-w-[220px] max-w-[420px] flex-1 md:block">
+        <form onSubmit={onSearch} className="relative hidden min-w-40 max-w-[420px] flex-1 md:block">
           <input
             className="field"
             placeholder={home?.site.search_placeholder || "Найти блюдо, категорию или артикул"}
@@ -255,28 +252,44 @@ export function Header() {
             </div>
           )}
         </form>
-        <div className="ml-auto flex items-center gap-2">
-          <span className="chip hidden 2xl:inline-flex">{status}</span>
-          <a className="hidden whitespace-nowrap text-sm xl:block" href={phoneHref(home?.shop.phone || "+7 994 000-08-18")}>
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          <span className="chip hidden whitespace-nowrap 2xl:inline-flex">{status}</span>
+          <a className="hidden max-w-36 truncate text-sm 2xl:block" href={phoneHref(home?.shop.phone || "+7 994 000-08-18")}>
             {home?.shop.phone || "+7 994 000-08-18"}
           </a>
-          <Link href={user ? "/account" : "/login"} className="btn ghost px-3">
-            {user ? user.first_name || "Кабинет" : "Войти"}
+          <Link href={user ? "/account" : "/login"} className="btn ghost w-11 px-0 sm:w-auto sm:px-3" aria-label={accountLabel}>
+            <svg className="size-5 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.25" />
+              <path d="M5 21v-2a7 7 0 0 1 14 0v2" strokeLinecap="round" />
+            </svg>
+            <span className="hidden max-w-24 truncate sm:inline-block">{accountLabel}</span>
           </Link>
           <Link href="/favorites" className="btn ghost hidden px-3 sm:inline-flex" aria-label="Избранное">
             ♥
           </Link>
-          <button className="btn px-3 sm:px-4" onClick={openCart} type="button">
-            Корзина {count ? `· ${count}` : ""}
+          <button className="btn w-11 px-0 sm:w-auto sm:px-4" onClick={openCart} type="button" aria-label={cartLabel}>
+            <svg className="size-5 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+              <path d="M3 4h2l2.5 11h11l2-8H6" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="9" cy="19" r="1" />
+              <circle cx="18" cy="19" r="1" />
+            </svg>
+            <span className="hidden whitespace-nowrap sm:inline">{cartLabel}</span>
           </button>
-          <button className="btn ghost px-3 lg:hidden" onClick={() => setOpen((value) => !value)} aria-label="Меню">
+          <button
+            className="btn ghost w-11 px-0 xl:hidden"
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-label="Меню"
+            aria-expanded={open}
+            aria-controls={open ? "site-compact-menu" : undefined}
+          >
             ☰
           </button>
         </div>
       </div>
       {catalogOpen && (
-        <div className="border-t border-[var(--line)] bg-[var(--paper-2)]">
-          <div className="shell grid gap-4 py-5 md:grid-cols-3 xl:grid-cols-6">
+        <div className="hidden border-t border-[var(--line)] bg-[var(--paper-2)] xl:block">
+          <div className="shell grid grid-cols-6 gap-4 py-5">
             {categories.map((category) => (
               <div key={category.id}>
                 <Link href={`/catalog/${category.slug}`} className="font-semibold" onClick={() => setCatalogOpen(false)}>
@@ -295,26 +308,32 @@ export function Header() {
         </div>
       )}
       {open && (
-        <div className="shell grid gap-2 pb-4 lg:hidden">
-          <div className="chip w-fit">{status}</div>
+        <nav id="site-compact-menu" className="shell grid max-h-[calc(100dvh-8rem)] gap-2 overflow-y-auto pb-4 md:max-h-[calc(100dvh-5rem)] xl:hidden" aria-label="Меню магазина">
+          <form onSubmit={onSearch} className="md:hidden">
+            <input className="field" placeholder="Поиск" value={query} onChange={(event) => setQuery(event.target.value)} />
+          </form>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="chip">{status}</span>
+            <a className="text-sm" href={phoneHref(home?.shop.phone || "+7 994 000-08-18")}>
+              {home?.shop.phone || "+7 994 000-08-18"}
+            </a>
+          </div>
+          <Link href="/catalog" className="font-semibold" onClick={() => setOpen(false)}>
+            Каталог
+          </Link>
           {nav.map((item) => (
-            <Link key={item.href} href={item.href} onClick={() => setOpen(false)}>
+            <Link key={item.href} href={item.href} className="[overflow-wrap:anywhere]" onClick={() => setOpen(false)}>
               {item.label}
             </Link>
           ))}
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={deliveryLink.href} onClick={() => setOpen(false)}>
-              {deliveryLink.label}
-            </Link>
-            <FulfillmentPicker />
-          </div>
+          <Link href={deliveryLink.href} onClick={() => setOpen(false)}>
+            {deliveryLink.label}
+          </Link>
+          <FulfillmentPicker inline />
           <Link href="/favorites" onClick={() => setOpen(false)}>
             Избранное
           </Link>
-          <form onSubmit={onSearch}>
-            <input className="field" placeholder="Поиск" value={query} onChange={(event) => setQuery(event.target.value)} />
-          </form>
-        </div>
+        </nav>
       )}
       {mounted && cartOpen && createPortal(
         <div className="fixed inset-0 z-[80] bg-[rgba(36,24,18,.45)]" onClick={() => setCartOpen(false)}>
@@ -383,5 +402,28 @@ export function Header() {
         document.body,
       )}
     </header>
+  );
+
+  return (
+    <>
+      {stickyHeader}
+      {nav.length > 0 && (
+        <nav
+          className="hidden border-b border-[var(--line)] bg-[rgba(244,236,223,.94)] xl:block"
+          aria-label="Категории и разделы"
+        >
+          <div className="shell flex flex-wrap items-center gap-x-4 gap-y-2 py-2 text-sm">
+            {nav.map((item) => (
+              <Link key={item.href} href={item.href} className={`max-w-full [overflow-wrap:anywhere] ${pathname.startsWith(item.href) ? "text-[var(--burgundy)]" : ""}`}>
+                {item.label}
+              </Link>
+            ))}
+            <a className="ml-auto max-w-full [overflow-wrap:anywhere] 2xl:hidden" href={phoneHref(home?.shop.phone || "+7 994 000-08-18")}>
+              {home?.shop.phone || "+7 994 000-08-18"}
+            </a>
+          </div>
+        </nav>
+      )}
+    </>
   );
 }
